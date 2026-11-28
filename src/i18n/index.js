@@ -26,10 +26,10 @@ function detectLocale() {
 }
 
 const i18n = createI18n({
+  legacy: false,
   locale: detectLocale(),
   fallbackLocale: 'zh-CN',
-  messages,
-  legacy: false
+  messages
 })
 
 export function setLocale(locale) {

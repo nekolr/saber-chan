@@ -45,7 +45,6 @@
 </template>
 
 <script>
-import "ant-design-vue/es/modal/style/css";
 import { DownOutlined } from "@ant-design/icons-vue";
 import { useRoute, useRouter } from "vue-router";
 import { computed, onMounted, watch } from "vue";

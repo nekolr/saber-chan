@@ -15,7 +15,7 @@
 </template>
 
 <script>
-import "ant-design-vue/es/message/style/css";
+import "ant-design-vue/dist/reset.css";
 import Header from "./views/layout/Header.vue";
 import Links from "./components/Share.vue";
 import Footer from "./views/layout/Footer.vue";
