@@ -80,10 +80,15 @@ export default {
         title: this.$t("image.delete"),
         content: this.$t("image.confirmDelete"),
         onOk: () => {
-          return imageApi.deleteImage(this.image.id).then(() => {
-            message.success(this.$t("image.deleteSuccess"), 2);
-            this.$emit("deleted", this.image.id);
-          });
+          return imageApi
+            .deleteImage(this.image.id)
+            .then(() => {
+              message.success(this.$t("image.deleteSuccess"), 2);
+              this.$emit("deleted", this.image.id);
+            })
+            .catch(() => {
+              // 错误提示与 401 登出已由 Axios 拦截器统一处理，此处吞掉 rejection 以确保确认弹窗正常关闭
+            });
         },
       });
     },

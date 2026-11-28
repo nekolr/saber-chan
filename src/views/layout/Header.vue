@@ -48,7 +48,7 @@
 import "ant-design-vue/es/modal/style/css";
 import { DownOutlined } from "@ant-design/icons-vue";
 import { useRoute, useRouter } from "vue-router";
-import { computed, onMounted } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { userApi } from "@/apis/user";
 import { useStore } from "vuex";
@@ -68,12 +68,14 @@ export default {
 
     const userInfo = computed(() => store.getters["user/getUser"]);
     const isLoggedIn = computed(() => Boolean(userInfo.value && userInfo.value.username));
+    let fetchingUser = false;
 
     // 获取当前用户信息
     const getUserInfo = () => {
-      if (route.path === "/login" || !getToken()) {
+      if (route.path === "/login" || !getToken() || isLoggedIn.value || fetchingUser) {
         return Promise.resolve();
       }
+      fetchingUser = true;
       return userApi
         .getCurrentUserInfo()
         .then((res) => {
@@ -85,6 +87,9 @@ export default {
           if (router.currentRoute.value.name !== "Login") {
             router.push({ name: "Login" });
           }
+        })
+        .finally(() => {
+          fetchingUser = false;
         });
     };
 
@@ -113,6 +118,13 @@ export default {
     onMounted(() => {
       getUserInfo();
     });
+
+    watch(
+      () => route.path,
+      () => {
+        getUserInfo();
+      }
+    );
 
     return {
       login,

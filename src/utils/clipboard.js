@@ -21,6 +21,7 @@ export async function copyText(text) {
   textarea.style.left = '-9999px'
   document.body.appendChild(textarea)
   textarea.select()
+  textarea.setSelectionRange(0, text.length)
   let copied = false
   try {
     copied = document.execCommand('copy')

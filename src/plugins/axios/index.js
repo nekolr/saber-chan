@@ -6,6 +6,9 @@ import i18n from '@/i18n'
 
 const TOKEN_PREFIX = 'Bearer '
 const LOGIN_URI = '/auth/login'
+const UNAUTHORIZED_TOAST_COOLDOWN_MS = 2000
+
+let lastUnauthorizedToastAt = 0
 
 // 创建一个 axios 实例
 const service = axios.create({
@@ -22,6 +25,16 @@ function logout() {
 // 显示错误
 function errorLog(error) {
   message.error(error.message, 2)
+}
+
+// 防抖显示 401 提示，避免并发请求同时失效弹多次 toast
+function notifyUnauthorized(error) {
+  const now = Date.now()
+  if (now - lastUnauthorizedToastAt >= UNAUTHORIZED_TOAST_COOLDOWN_MS) {
+    lastUnauthorizedToastAt = now
+    const msg = error.response?.data?.message || i18n.global.t('user.pleaseLogin')
+    message.warning(msg, 2)
+  }
 }
 
 // 请求拦截器
@@ -56,6 +69,7 @@ service.interceptors.response.use(
     }
     if (error && error.response) {
       if (error.response.status === 401) {
+        notifyUnauthorized(error)
         logout()
         return Promise.reject(error)
       }

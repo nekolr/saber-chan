@@ -40,7 +40,12 @@ router.beforeEach((to, from, next) => {
   if (from.name === 'Root' && to.name !== 'Root') {
     store.commit('links/setShowShare', false)
   }
-  if (to.meta.requiresAuth && !getToken()) {
+  const hasToken = Boolean(getToken())
+  if (to.name === 'Login' && hasToken) {
+    next({ name: 'Root' })
+    return
+  }
+  if (to.meta.requiresAuth && !hasToken) {
     next({
       name: 'Login',
       query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : {}

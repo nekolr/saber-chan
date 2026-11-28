@@ -94,13 +94,22 @@ export default defineComponent({
 
     const resolveSafeRedirect = () => {
       const target = route.query.redirect;
-      if (typeof target === "string" && target.startsWith("/") && !target.startsWith("//")) {
+      if (
+        typeof target === "string" &&
+        target.startsWith("/") &&
+        !target.startsWith("//") &&
+        target !== "/login" &&
+        !target.startsWith("/login?")
+      ) {
         return target;
       }
       return "/";
     };
 
     const handleLogin = () => {
+      if (state.loading) {
+        return;
+      }
       state.loading = true;
       validate()
         .then(() => {

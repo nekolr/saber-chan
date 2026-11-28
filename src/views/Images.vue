@@ -55,6 +55,7 @@ export default {
       },
       imageList: [],
       totalSize: 0,
+      requestSeq: 0,
       previewVisible: false,
       previewUrl: "",
       previewTitle: "",
@@ -69,18 +70,27 @@ export default {
     ...mapMutations("links", {
       setShowShare: "setShowShare",
     }),
-    // 获取用户的图片列表
+    // 获取用户的图片列表（使用递增序号防止快速翻页竞态，失败时回退页码）
     getImages(current) {
+      const prevPage = this.queryParams.page;
+      const seq = ++this.requestSeq;
       this.queryParams.page = current;
       return imageApi
         .getImages(this.queryParams)
         .then((res) => {
+          if (seq !== this.requestSeq) {
+            return;
+          }
           if (res) {
             this.imageList = res.content || [];
             this.totalSize = res.page?.totalElements || 0;
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (seq === this.requestSeq) {
+            this.queryParams.page = prevPage;
+          }
+        });
     },
     handlePreview(image) {
       this.previewUrl = `${this.$serverUrl}/images/${image.shortName}`;

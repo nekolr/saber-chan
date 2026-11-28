@@ -5,8 +5,9 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import i18n from '../i18n'
 
 export default {
-  async install(app) {
-    app.config.globalProperties.$serverUrl = process.env.APP_SERVER_URL || window.location.protocol + '//' + window.location.host
+  install(app) {
+    const rawServerUrl = process.env.APP_SERVER_URL || window.location.protocol + '//' + window.location.host
+    app.config.globalProperties.$serverUrl = rawServerUrl.replace(/\/+$/, '')
     app.config.globalProperties.$appVersion = process.env.APP_VERSION
 
     // axios 挂载全局
