@@ -1,25 +1,40 @@
 <template>
   <div class="s-card s-card-bordered">
-    <div class="s-card-boby">
+    <div class="s-card-body">
       <img
         class="s-card-body-img"
-        :src="$serverUrl + '/images/' + image.shortName"
+        :src="imageUrl"
+        :alt="image.originName || image.shortName"
       />
     </div>
     <ul class="icon">
       <li>
-        <a href="javascript:void(0)"><font-awesome-icon icon="search" /></a>
+        <a
+          href="javascript:void(0)"
+          :title="$t('image.preview')"
+          @click.prevent="$emit('preview', image)"
+        >
+          <font-awesome-icon icon="search" />
+        </a>
       </li>
-      <a-tooltip trigger="click" placement="bottom" width="200px">
-        <template #title>
-          <span>{{ $t("links.successfulCopy") }}</span>
-        </template>
-        <li>
-          <a :id="'copyImage_' + image.id" href="javascript:void(0)">
-            <font-awesome-icon icon="link" />
-          </a>
-        </li>
-      </a-tooltip>
+      <li>
+        <a
+          href="javascript:void(0)"
+          :title="$t('links.copy')"
+          @click.prevent="handleCopy"
+        >
+          <font-awesome-icon icon="link" />
+        </a>
+      </li>
+      <li>
+        <a
+          href="javascript:void(0)"
+          :title="$t('image.delete')"
+          @click.prevent="handleDelete"
+        >
+          <font-awesome-icon icon="trash" />
+        </a>
+      </li>
     </ul>
     <div class="s-card-content">
       <h3 class="title">{{ image.shortName }}</h3>
@@ -29,55 +44,54 @@
 </template>
 
 <script>
-import { mapMutations } from "vuex";
 import dayjs from "dayjs";
-import ClipboardJS from "clipboard";
+import { message, Modal } from "ant-design-vue";
+import { imageApi } from "@/apis/image";
+import { copyText } from "@/utils/clipboard";
 
 export default {
   name: "Card",
-  props: ["image"],
-  data() {
-    return {
-      // 将 clipboard 放到属性中，由 vue 进行生命周期的维护
-      clipboard: "",
-    };
+  props: {
+    image: {
+      type: Object,
+      required: true,
+    },
   },
-  mounted() {
-    var self = this;
-    var clipboard = new ClipboardJS("#copyImage_" + self.image.id, {
-      text: function () {
-        return self.$serverUrl + "/images/" + self.image.shortName;
-      },
-    });
-
-    // 成功回调
-    clipboard.on("success", function (e) {
-      e.clearSelection();
-    });
-    this.clipboard = clipboard;
-  },
+  emits: ["preview", "deleted"],
   computed: {
-    postTime: function () {
+    imageUrl() {
+      return `${this.$serverUrl}/images/${this.image.shortName}`;
+    },
+    postTime() {
       return dayjs(this.image.createTime).format("YYYY-MM-DD HH:mm:ss");
     },
   },
   methods: {
-    ...mapMutations("links", {
-      setLink: "setLink",
-      setWrappedLink: "setWrappedLink",
-      setShowLinks: "setShowLinks",
-      setOriginType: "setOriginType",
-      setHtmlType: "setHtmlType",
-      setMarkdownType: "setMarkdownType",
-    }),
-  },
-  destroyed() {
-    this.clipboard.destroy();
+    async handleCopy() {
+      const ok = await copyText(this.imageUrl);
+      if (ok) {
+        message.success(this.$t("links.successfulCopy"), 2);
+      } else {
+        message.error(this.$t("links.copyFailed"), 2);
+      }
+    },
+    handleDelete() {
+      Modal.confirm({
+        title: this.$t("image.delete"),
+        content: this.$t("image.confirmDelete"),
+        onOk: () => {
+          return imageApi.deleteImage(this.image.id).then(() => {
+            message.success(this.$t("image.deleteSuccess"), 2);
+            this.$emit("deleted", this.image.id);
+          });
+        },
+      });
+    },
   },
 };
 </script>
 
-<style>
+<style scoped>
 .s-card {
   text-align: center;
   width: 250px;
@@ -106,7 +120,7 @@ export default {
   transition: all 0.56s ease 0s;
 }
 
-.s-card:hover:before {
+.s-card:hover::before {
   opacity: 1;
   border-radius: 4px;
   transform: translate(-50%, -50%) scale(1);
@@ -121,8 +135,7 @@ export default {
 }
 
 .s-card-bordered {
-  border: 1px solid #dcdee2;
-  border-color: #e8eaec;
+  border: 1px solid #e8eaec;
 }
 
 .s-card .icon {
@@ -132,16 +145,21 @@ export default {
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: 1;
+  z-index: 2;
+  white-space: nowrap;
   transform: translate(-50%, -50%);
   transition: all 0.3s ease 0s;
 }
 
 .s-card .icon li {
   display: inline-block;
-  margin: 0 7px;
+  margin: 0 5px;
   transform: rotateX(90deg);
   transition: all 0.3s ease 0s;
+}
+
+.s-card .icon li:nth-child(2) {
+  transition-delay: 0.1s;
 }
 
 .s-card .icon li:last-child {
@@ -196,21 +214,26 @@ export default {
 }
 
 .s-card .title {
-  font-size: 22px;
+  font-size: 16px;
   font-weight: 600;
   color: #47ddc8;
-  text-transform: uppercase;
   text-shadow: 0 0 2px #000;
   opacity: 0;
   margin: 0 0 5px 0;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   position: relative;
   transform: translateY(100%);
   transition: all 0.5s ease 0s;
 }
+
 .s-card:hover .title {
   opacity: 1;
   transform: translateY(0);
 }
+
 .s-card .post {
   display: block;
   font-size: 14px;
@@ -227,4 +250,3 @@ export default {
   transform: translateY(0) rotate(0);
 }
 </style>
-

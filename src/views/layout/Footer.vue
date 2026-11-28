@@ -1,18 +1,23 @@
 <template>
   <footer class="footer-bottom">
     <p class="copyright">
-      Copyright © 2020 - 2022
+      Copyright © 2020 - {{ currentYear }}
       <font-awesome-icon icon="heart" />
-      <a href="https://github.com/nekolr/saber">Saber 酱</a>
+      <a href="https://github.com/nekolr/saber" target="_blank" rel="noopener noreferrer">Saber 酱</a>
     </p>
   </footer>
 </template>
 <script>
 export default {
   name: "Footer",
+  data() {
+    return {
+      currentYear: new Date().getFullYear(),
+    };
+  },
 };
 </script>
-<style>
+<style scoped>
 .footer-bottom {
   margin: 0 auto;
   position: fixed;
@@ -23,11 +28,12 @@ export default {
   color: #777;
   text-transform: uppercase;
   text-align: center;
-  font-family: "Raleway";
+  font-family: "Raleway", sans-serif;
 }
 
 .footer-bottom p {
   padding: 10px;
+  margin: 0;
 }
 
 .footer-bottom .fa-heart {

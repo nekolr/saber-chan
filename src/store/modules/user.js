@@ -2,7 +2,7 @@ export default {
   namespaced: true,
   state: {
     // 用户信息
-    info: {}
+    info: null
   },
   getters: {
     getUser(state) {

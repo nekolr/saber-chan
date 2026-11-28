@@ -1,5 +1,5 @@
 <template>
-  <div class="content">
+  <div class="upload-content">
     <file-pond
       name="image"
       ref="pond"
@@ -19,16 +19,17 @@
       :max-file-size="10 * 1024 * 1024"
       allow-multiple="true"
       accepted-file-types="image/jpeg, image/png, image/gif, image/svg+xml, image/webp"
-      v-bind:files="files"
-      v-on:processfile="handleProcessFile"
+      :server="serverConfig"
+      :files="files"
+      @processfile="handleProcessFile"
     />
   </div>
 </template>
 
 <script>
-import vueFilePond, { setOptions } from "vue-filepond";
+import vueFilePond from "vue-filepond";
 import { mapMutations } from "vuex";
-import { getToken } from "@/utils/token";
+import { imageApi } from "@/apis/image";
 
 import "filepond/dist/filepond.min.css";
 import "filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css";
@@ -37,38 +38,54 @@ import "filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css";
 import FilePondPluginFileValidateType from "filepond-plugin-file-validate-type";
 import FilePondPluginImagePreview from "filepond-plugin-image-preview";
 import FilePondPluginFileValidateSize from "filepond-plugin-file-validate-size";
-import FilePondPluginFileRename from "filepond-plugin-file-rename";
 
 // Create FilePond component
 const FilePond = vueFilePond(
   FilePondPluginFileValidateType,
   FilePondPluginFileValidateSize,
-  FilePondPluginFileRename,
   FilePondPluginImagePreview
 );
 
 export default {
   name: "ImageUpload",
-  data: function () {
+  data() {
     return {
       files: [],
-    };
-  },
-  created() {
-    // 配置 filepond
-    setOptions({
-      server: {
-        url: this.$serverUrl,
-        process: {
-          url: "/api/upload",
-          method: "POST",
-          withCredentials: false,
-          headers: {
-            Authorization: "Bearer " + getToken(),
-          },
+      clickHandlers: [],
+      serverConfig: {
+        process: (fieldName, file, metadata, load, error, progress, abort) => {
+          const controller = new AbortController();
+          imageApi
+            .uploadImage(file, {
+              signal: controller.signal,
+              onUploadProgress: (e) => {
+                if (e.total) {
+                  progress(true, e.loaded, e.total);
+                }
+              },
+            })
+            .then((res) => {
+              load(res);
+            })
+            .catch((err) => {
+              error(err?.message || this.$t("upload.uploadError"));
+            });
+
+          return {
+            abort: () => {
+              controller.abort();
+              abort();
+            },
+          };
         },
       },
-    });
+    };
+  },
+  beforeUnmount() {
+    for (const { el, handler } of this.clickHandlers) {
+      el.removeEventListener("click", handler);
+    }
+    this.clickHandlers = [];
   },
   methods: {
     ...mapMutations("links", {
@@ -81,33 +98,31 @@ export default {
     }),
     // 处理图片上传
     handleProcessFile(error, file) {
-      var self = this;
-      if (!error) {
-        window.document
-          .querySelector("#filepond--item-" + file.id)
-          .addEventListener("click", function () {
-            // 显示分享组件
-            self.setShowShare(true);
-            self.setLink(file.serverId);
-            self.setWrappedLink(self.$serverUrl + "/images/" + file.serverId);
-            // 设置选中的链接格式
-            self.setOriginType("primary");
-            self.setHtmlType("default");
-            self.setMarkdownType("default");
-            // 处理图片选中
-            self.handleSelected(this);
-          });
+      if (error || !file) {
+        return;
       }
+      const el = window.document.querySelector("#filepond--item-" + file.id);
+      if (!el) {
+        return;
+      }
+      const handler = () => {
+        this.setLink(file.serverId);
+        this.setWrappedLink(`${this.$serverUrl}/images/${file.serverId}`);
+        this.setOriginType("primary");
+        this.setHtmlType("default");
+        this.setMarkdownType("default");
+        this.handleSelected(el);
+      };
+      el.addEventListener("click", handler);
+      this.clickHandlers.push({ el, handler });
     },
     // 处理图片选中的效果
     handleSelected(el) {
-      var items = Array.prototype.filter.call(
+      const items = Array.prototype.filter.call(
         el.parentNode.children,
-        function (child) {
-          return child !== el;
-        }
+        (child) => child !== el
       );
-      for (var i = 0; i < items.length; i++) {
+      for (let i = 0; i < items.length; i++) {
         items[i].classList.remove("selected");
       }
       if (el.classList.contains("selected")) {
@@ -125,31 +140,31 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 @media (min-height: 768px) {
-  .content {
+  .upload-content {
     height: 630px;
   }
 }
 
 @media (min-height: 992px) {
-  .content {
+  .upload-content {
     height: 760px;
   }
 }
 
 @media (min-height: 1200px) {
-  .content {
+  .upload-content {
     height: 860px;
   }
 }
 
-.content {
+.upload-content {
   margin: 0 auto;
   margin-top: calc(100% - 90%);
 }
 
-.filepond--root {
+.upload-content :deep(.filepond--root) {
   box-sizing: initial;
   max-width: 60em;
   max-height: 30em;
@@ -158,38 +173,36 @@ export default {
   border-radius: 0.5em;
 }
 
-.filepond--panel-root {
+.upload-content :deep(.filepond--panel-root) {
   background-color: #f3f6f6;
 }
 
-[data-filepond-item-state*="error"] .filepond--item-panel,
-[data-filepond-item-state*="invalid"] .filepond--item-panel {
-  /* background: linear-gradient(-90deg, #fb88b8, #ef5b5b); */
+.upload-content :deep([data-filepond-item-state*="error"] .filepond--item-panel),
+.upload-content :deep([data-filepond-item-state*="invalid"] .filepond--item-panel) {
   background-color: #fd826d;
 }
 
-[data-filepond-item-state="processing-complete"] .filepond--item-panel {
+.upload-content :deep([data-filepond-item-state="processing-complete"] .filepond--item-panel) {
   background-color: #2da942;
 }
 
-.filepond--image-preview-overlay-failure {
+.upload-content :deep(.filepond--image-preview-overlay-failure) {
   color: #fd826d;
 }
 
-.filepond--image-preview-overlay-success {
+.upload-content :deep(.filepond--image-preview-overlay-success) {
   color: #2da942;
 }
 
-.filepond--file-status .filepond--file-status-sub {
+.upload-content :deep(.filepond--file-status .filepond--file-status-sub) {
   color: #ffffff;
   opacity: 0.8;
 }
 
 /* file item 选中样式 */
-.filepond--list li.selected {
+.upload-content :deep(.filepond--list li.selected) {
   background: #ffffff;
   border: 2px dashed #a6a6a7;
   border-radius: 0.5em;
 }
 </style>
-

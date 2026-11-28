@@ -4,12 +4,7 @@
       <div class="uploader-links-panel">
         <div class="panel-heading">
           <a-button size="middle" @click="cancelShowShare">{{ $t('links.cancel') }}</a-button>&nbsp;
-          <a-tooltip placement="topLeft" trigger="click" color="blue">
-            <template #title>
-              <span>{{ $t('links.successfulCopy') }}</span>
-            </template>
-            <a-button size="middle" class="copy_button" data-clipboard-target="#link">{{ $t('links.copy') }}</a-button>
-          </a-tooltip>
+          <a-button size="middle" class="copy_button" @click="handleCopy">{{ $t('links.copy') }}</a-button>
         </div>
         <div class="panel-body">
           <div class="links-left">
@@ -20,7 +15,7 @@
             </a-space>
           </div>
           <div class="links-right">
-            <a-textarea id="link" :rows="4" v-model:value="wrappedLink" />
+            <a-textarea id="link" :rows="4" :value="wrappedLink" readonly />
           </div>
         </div>
       </div>
@@ -29,74 +24,70 @@
 </template>
 
 <script>
-import { mapGetters, mapMutations } from "vuex"
-import ClipboardJS from 'clipboard'
-
-var clipboard = new ClipboardJS('.copy_button')
-// 成功回调
-clipboard.on('success', function(e) {
-    e.clearSelection();
-})
+import { mapGetters, mapMutations } from "vuex";
+import { message } from "ant-design-vue";
+import { copyText } from "@/utils/clipboard";
 
 export default {
   name: "Share",
-  data() {
-    return {
-    }
-  },
   computed: {
     ...mapGetters("links", {
-      link: 'getLink',
-      wrappedLink: 'getWrappedLink',
-      showShare: 'getShowShare',
-      originType: 'getOriginType',
-      htmlType: 'getHtmlType',
-      markdownType: 'getMarkdownType'
-    })
+      link: "getLink",
+      wrappedLink: "getWrappedLink",
+      showShare: "getShowShare",
+      originType: "getOriginType",
+      htmlType: "getHtmlType",
+      markdownType: "getMarkdownType",
+    }),
   },
   methods: {
-    ...mapMutations('links', {
-      setShowShare: 'setShowShare',
-      setWrappedLink: 'setWrappedLink',
-      setOriginType: 'setOriginType',
-      setHtmlType: 'setHtmlType',
-      setMarkdownType: 'setMarkdownType'
+    ...mapMutations("links", {
+      setShowShare: "setShowShare",
+      setWrappedLink: "setWrappedLink",
+      setOriginType: "setOriginType",
+      setHtmlType: "setHtmlType",
+      setMarkdownType: "setMarkdownType",
     }),
-    cancelShowShare () {
-        // 隐藏分享组件
-        this.setShowShare(false)
-        // 移除选中状态
-        var items = window.document.querySelectorAll(".filepond--item")
-        for (var i = 0; i < items.length; i++) {
-            items[i].classList.remove("selected")
-        }
+    async handleCopy() {
+      const ok = await copyText(this.wrappedLink);
+      if (ok) {
+        message.success(this.$t("links.successfulCopy"), 2);
+      } else {
+        message.error(this.$t("links.copyFailed"), 2);
+      }
     },
-    handleOrigin () {
-        this.setOriginType('primary')
-        this.setHtmlType('default')
-        this.setMarkdownType('default')
-        // 修改链接值
-        this.setWrappedLink(this.$serverUrl + "/images/" + this.link)
+    cancelShowShare() {
+      // 隐藏分享组件
+      this.setShowShare(false);
+      // 移除选中状态
+      const items = window.document.querySelectorAll(".filepond--item");
+      for (let i = 0; i < items.length; i++) {
+        items[i].classList.remove("selected");
+      }
     },
-    handleHtml () {
-        this.setOriginType('default')
-        this.setHtmlType('primary')
-        this.setMarkdownType('default')
-        // 修改链接值
-        this.setWrappedLink('<img src="' + this.$serverUrl + '/images/"' + this.link + '>')
+    handleOrigin() {
+      this.setOriginType("primary");
+      this.setHtmlType("default");
+      this.setMarkdownType("default");
+      this.setWrappedLink(`${this.$serverUrl}/images/${this.link}`);
     },
-    handleMarkdown () {
-        this.setOriginType('default')
-        this.setHtmlType('default')
-        this.setMarkdownType('primary')
-        // 修改链接值
-        this.setWrappedLink('![](' + this.$serverUrl + '/images/' + this.link + ')')
-    }
-  }
-}
+    handleHtml() {
+      this.setOriginType("default");
+      this.setHtmlType("primary");
+      this.setMarkdownType("default");
+      this.setWrappedLink(`<img src="${this.$serverUrl}/images/${this.link}">`);
+    },
+    handleMarkdown() {
+      this.setOriginType("default");
+      this.setHtmlType("default");
+      this.setMarkdownType("primary");
+      this.setWrappedLink(`![](${this.$serverUrl}/images/${this.link})`);
+    },
+  },
+};
 </script>
 
-<style>
+<style scoped>
 .uploader-links-container {
   position: fixed;
   bottom: 4.8em;
@@ -133,14 +124,11 @@ export default {
 }
 
 .uploader-links-panel {
-  margin-bottom: 20px;
-  background-color: #fff;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  -webkit-box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
   margin-bottom: 0px !important;
-  border-color: #ddd;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
   height: 16.5em;
 }
 

@@ -1,7 +1,7 @@
 <template>
   <header>
-    <div class="header" :trigger="['click']">
-      <a class="logo" :href="baseUrl">
+    <div class="header">
+      <router-link class="logo" to="/">
         <svg class="animation" height="30" width="105" xmlns="http://www.w3.org/2000/svg">
           <text stroke-dasharray="90 310" stroke-width="0.5px" text-shadow="0 0 1px #fb9a40" stroke="#fb9a40" fill="none" text-transform="uppercase" y="100%" x="50%" text-anchor="middle" font-family="saber-chan" font-size="30">Saber 酱
             <animate attributeName="stroke-dashoffset" begin="-2s" dur="8s" from="0" to="-400" repeatCount="indefinite"></animate>
@@ -19,9 +19,12 @@
         <svg class="text" height="30" width="105" xmlns="http://www.w3.org/2000/svg">
           <text font-family="saber-chan" font-size="30" fill="#777" y="100%" x="0">Saber 酱</text>
         </svg>
-      </a>
+      </router-link>
       <div class="r-dropdown">
-        <a-dropdown v-if="userInfo">
+        <a class="lang-switch" @click.prevent="toggleLocale" href="javascript:void(0)">
+          {{ locale === "zh-CN" ? "EN" : "中文" }}
+        </a>
+        <a-dropdown v-if="isLoggedIn" :trigger="['click']">
           <a class="ant-dropdown-link" @click.prevent>
             {{ userInfo.username }}
             <DownOutlined />
@@ -33,7 +36,7 @@
             </a-menu>
           </template>
         </a-dropdown>
-        <a v-if="!userInfo" @click="login" href="javascript:void(0)">{{
+        <a v-else @click.prevent="login" href="javascript:void(0)">{{
           $t("user.login")
         }}</a>
       </div>
@@ -46,49 +49,55 @@ import "ant-design-vue/es/modal/style/css";
 import { DownOutlined } from "@ant-design/icons-vue";
 import { useRoute, useRouter } from "vue-router";
 import { computed, onMounted } from "vue";
+import { useI18n } from "vue-i18n";
 import { userApi } from "@/apis/user";
 import { useStore } from "vuex";
+import { getToken } from "@/utils/token";
+import { setLocale } from "@/i18n";
 
 export default {
   name: "Header",
   components: {
     DownOutlined,
   },
-  data() {
-    return {
-      baseUrl: window.location.protocol + "//" + window.location.host,
-    };
-  },
   setup() {
     const router = useRouter();
     const route = useRoute();
     const store = useStore();
+    const { locale } = useI18n();
+
+    const userInfo = computed(() => store.getters["user/getUser"]);
+    const isLoggedIn = computed(() => Boolean(userInfo.value && userInfo.value.username));
 
     // 获取当前用户信息
     const getUserInfo = () => {
-      if (route.path === "/login") {
-        return new Promise((resolve) => {
-          resolve();
-        });
-      } else {
-        return userApi
-          .getCurrentUserInfo()
-          .then((res) => {
-            store.commit("user/set", res);
-          })
-          .catch(() => {
-            router.push({
-              name: "Login",
-            });
-          });
+      if (route.path === "/login" || !getToken()) {
+        return Promise.resolve();
       }
+      return userApi
+        .getCurrentUserInfo()
+        .then((res) => {
+          if (res) {
+            store.commit("user/set", res);
+          }
+        })
+        .catch(() => {
+          if (router.currentRoute.value.name !== "Login") {
+            router.push({ name: "Login" });
+          }
+        });
     };
 
     // 登录
     const login = () => {
-      router.push({
-        name: "Login",
-      });
+      if (router.currentRoute.value.name !== "Login") {
+        router.push({ name: "Login" });
+      }
+    };
+
+    // 切换语言
+    const toggleLocale = () => {
+      setLocale(locale.value === "zh-CN" ? "en-US" : "zh-CN");
     };
 
     // 处理 dropdown
@@ -97,24 +106,36 @@ export default {
         store.dispatch("account/logout", { confirm: true });
       }
       if (event.key === "images") {
-        router.push({
-          name: "Images",
-        });
+        router.push({ name: "Images" });
       }
     };
 
-    onMounted(() => {getUserInfo()})
+    onMounted(() => {
+      getUserInfo();
+    });
 
     return {
       login,
+      locale,
+      toggleLocale,
       handleDropdown,
-      userInfo: computed(() => store.getters["user/getUser"]),
+      userInfo,
+      isLoggedIn,
     };
   },
 };
 </script>
 
 <style>
+@font-face {
+  font-family: "saber-chan";
+  src: url("@/assets/saber-chan.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+}
+</style>
+
+<style scoped>
 @media (min-width: 768px) {
   .header {
     width: 750px;
@@ -145,16 +166,8 @@ header {
   text-decoration: none;
 }
 
-/* Saber chan */
 .saber-chan {
   font-family: "saber-chan";
-}
-
-@font-face {
-  font-family: "saber-chan";
-  src: url("@/assets/saber-chan.woff") format("woff");
-  font-weight: normal;
-  font-style: normal;
 }
 
 svg.text {
@@ -188,19 +201,15 @@ a.logo {
   width: 105px;
 }
 
-a.me {
-  color: #777;
-  font-size: 15px;
-  float: right;
-  margin-top: 28px;
-  margin-right: 10px;
-  font-weight: 400;
-}
-
 .r-dropdown {
   float: right;
   margin-top: 32px;
   margin-right: 10px;
   font-size: 14px;
+}
+
+.lang-switch {
+  margin-right: 16px;
+  color: #777;
 }
 </style>

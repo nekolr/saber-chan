@@ -18,9 +18,17 @@ t.upload.tapToUndo = '点击撤销'
 
 t.links = {}
 t.links.successfulCopy = '复制成功'
+t.links.copyFailed = '复制失败'
 t.links.cancel = '取消'
 t.links.origin = '原始链接'
 t.links.copy = '复制'
+
+t.image = {}
+t.image.total = '共 {total} 条'
+t.image.preview = '预览'
+t.image.delete = '删除'
+t.image.confirmDelete = '确认要删除这张图片吗？'
+t.image.deleteSuccess = '删除成功'
 
 t.user = {}
 t.user.login = '登录'

@@ -1,23 +1,37 @@
 <template>
   <div class="container">
     <div class="image-container">
-      <Card v-for="item of imageList" :key="item.id" :image="item" />
+      <Card
+        v-for="item of imageList"
+        :key="item.id"
+        :image="item"
+        @preview="handlePreview"
+        @deleted="handleDeleted"
+      />
     </div>
     <div class="s-page">
       <a-pagination
         :total="totalSize"
         :pageSize="queryParams.size"
         v-model:current="queryParams.page"
-        :show-total="total => `共 ${total} 条`"
+        :show-total="total => $t('image.total', { total })"
         show-quick-jumper
         :show-size-changer="false"
         @change="getImages"
-        :styles="pageStyle"
+        :style="pageStyle"
       />
     </div>
+    <a-modal
+      v-model:visible="previewVisible"
+      :title="previewTitle"
+      :footer="null"
+      width="800px"
+      centered
+    >
+      <img v-if="previewUrl" :src="previewUrl" :alt="previewTitle" class="preview-img" />
+    </a-modal>
   </div>
 </template>
-
 
 <script>
 import { imageApi } from "@/apis/image";
@@ -27,7 +41,7 @@ import { mapMutations } from "vuex";
 export default {
   name: "Images",
   components: {
-    Card
+    Card,
   },
   data() {
     return {
@@ -41,12 +55,15 @@ export default {
       },
       imageList: [],
       totalSize: 0,
+      previewVisible: false,
+      previewUrl: "",
+      previewTitle: "",
     };
   },
   created() {
     // 隐藏分享链接
     this.setShowShare(false);
-    Promise.all([this.getImages(1)]).then(() => {});
+    this.getImages(1);
   },
   methods: {
     ...mapMutations("links", {
@@ -58,16 +75,30 @@ export default {
       return imageApi
         .getImages(this.queryParams)
         .then((res) => {
-          this.imageList = res.content;
-          this.totalSize = res.page.totalElements;
+          if (res) {
+            this.imageList = res.content || [];
+            this.totalSize = res.page?.totalElements || 0;
+          }
         })
         .catch(() => {});
+    },
+    handlePreview(image) {
+      this.previewUrl = `${this.$serverUrl}/images/${image.shortName}`;
+      this.previewTitle = image.originName || image.shortName;
+      this.previewVisible = true;
+    },
+    handleDeleted() {
+      const targetPage =
+        this.imageList.length <= 1 && this.queryParams.page > 1
+          ? this.queryParams.page - 1
+          : this.queryParams.page;
+      this.getImages(targetPage);
     },
   },
 };
 </script>
 
-<style>
+<style scoped>
 @media (min-width: 768px) {
   .image-container {
     width: 540px;
@@ -88,7 +119,6 @@ export default {
 
 .image-container {
   margin: 5px auto;
-  max-height: 5600px;
   display: flex;
   flex-wrap: wrap;
 }
@@ -97,5 +127,12 @@ export default {
   margin: 20px auto;
   height: 50px;
   text-align: center;
+}
+
+.preview-img {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: 0 auto;
 }
 </style>

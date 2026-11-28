@@ -23,22 +23,21 @@ export default {
     /**
      * @description 注销用户并返回登录页面
      * @param {Object} param context
-     * @param {Object} param i18n
      * @param {Object} param confirm {Boolean} 是否需要确认
      */
     logout({ commit }, { confirm = false } = {}) {
-      /**
-       * @description 注销
-       */
-      async function logout() {
-        // 删除cookie
+      async function doLogout() {
+        // 移除本地 token
         removeToken()
-        // 清空 vuex 用户信息
-        commit('user/set', {}, { root: true })
+        // 清空 vuex 用户信息并隐藏分享面板
+        commit('user/set', null, { root: true })
+        commit('links/setShowShare', false, { root: true })
         // 跳转路由
-        router.push({
-          name: 'Login'
-        })
+        if (router.currentRoute.value.name !== 'Login') {
+          router.push({
+            name: 'Login'
+          })
+        }
       }
       // 判断是否需要确认
       if (confirm) {
@@ -46,14 +45,11 @@ export default {
           title: i18n.global.t('user.logout'),
           content: i18n.global.t('user.confirmLogout'),
           onOk: () => {
-            logout()
-          },
-          onCancel: () => {
-            return
+            doLogout()
           }
         })
       } else {
-        logout()
+        doLogout()
       }
     }
   }

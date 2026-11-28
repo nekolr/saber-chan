@@ -18,9 +18,17 @@ t.upload.tapToUndo = 'Tap to Undo'
 
 t.links = {}
 t.links.successfulCopy = 'Successful copy'
+t.links.copyFailed = 'Copy failed'
 t.links.cancel = 'Cancel'
 t.links.origin = 'Original link'
 t.links.copy = 'Copy'
+
+t.image = {}
+t.image.total = 'Total {total} items'
+t.image.preview = 'Preview'
+t.image.delete = 'Delete'
+t.image.confirmDelete = 'Are you sure you want to delete this image?'
+t.image.deleteSuccess = 'Deleted successfully'
 
 t.user = {}
 t.user.login = 'Login'

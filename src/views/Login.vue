@@ -43,7 +43,7 @@
 <script>
 import { accountApi } from "@/apis/account";
 import { UserOutlined, LockOutlined } from "@ant-design/icons-vue";
-import { defineComponent, reactive, toRefs } from "vue";
+import { computed, defineComponent, onMounted, reactive, toRefs } from "vue";
 import { useI18n } from "vue-i18n";
 import { useStore } from "vuex";
 import { Form } from "ant-design-vue";
@@ -71,7 +71,7 @@ export default defineComponent({
       loading: false,
     });
 
-    const rulesRef = reactive({
+    const rulesRef = computed(() => ({
       username: [
         {
           required: true,
@@ -84,9 +84,21 @@ export default defineComponent({
           message: t("user.passwordRequired"),
         },
       ],
-    });
+    }));
 
     const { validate, validateInfos } = useForm(modelRef, rulesRef);
+
+    onMounted(() => {
+      store.commit("links/setShowShare", false);
+    });
+
+    const resolveSafeRedirect = () => {
+      const target = route.query.redirect;
+      if (typeof target === "string" && target.startsWith("/") && !target.startsWith("//")) {
+        return target;
+      }
+      return "/";
+    };
 
     const handleLogin = () => {
       state.loading = true;
@@ -95,18 +107,15 @@ export default defineComponent({
           accountApi
             .login(modelRef)
             .then(async (res) => {
-              // 关闭 loading
+              await store.dispatch("account/login", res);
               state.loading = false;
-              store.dispatch("account/login", res);
-              // 重定向对象不存在则返回顶层路径
-              router.replace(route.query.redirect || "/");
+              router.replace(resolveSafeRedirect());
             })
             .catch(() => {
-              // 关闭 loading
               state.loading = false;
             });
         })
-        .catch((err) => {
+        .catch(() => {
           state.loading = false;
         });
     };
@@ -123,7 +132,7 @@ export default defineComponent({
 });
 </script>
 
-<style>
+<style scoped>
 .p-login {
   position: absolute !important;
   left: 50%;
@@ -135,6 +144,6 @@ export default defineComponent({
 }
 
 .pb-form {
-  margin: 10px, 0px, 10px, 0px;
+  margin: 10px 0;
 }
 </style>

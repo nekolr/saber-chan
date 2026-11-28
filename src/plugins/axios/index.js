@@ -10,8 +10,8 @@ const LOGIN_URI = '/auth/login'
 // 创建一个 axios 实例
 const service = axios.create({
   baseURL: process.env.APP_SERVER_URL,
-  timeout: 6000,
-  withCredentials: true
+  timeout: 10000,
+  withCredentials: false
 })
 
 // 注销操作
@@ -28,18 +28,13 @@ function errorLog(error) {
 service.interceptors.request.use(
   config => {
     // 如果是登录请求，则不需要加上 Token
-    if (config.url.substring(config.baseURL) !== LOGIN_URI) {
-      // 在请求发送之前做一些处理
+    if (config.url !== LOGIN_URI) {
       const token = getToken()
-      // 让每个请求携带 token-- ['Authorization'] 为自定义 key 请根据实际情况自行修改
-      config.headers['Authorization'] = TOKEN_PREFIX + token
-    }
-    if (config.method === 'get') {
-      config.params = {
-        ...config.params,
-        ...{ '_t': new Date().getTime() }
+      if (token) {
+        config.headers['Authorization'] = TOKEN_PREFIX + token
       }
     }
+    config.headers['Accept-Language'] = i18n.global.locale.value
     return config
   },
   error => {
@@ -52,18 +47,19 @@ service.interceptors.response.use(
   response => {
     if (response.status === 401) {
       return Promise.reject(response.data)
-    } else {
-      return response.data
     }
+    return response.data
   },
   error => {
+    if (axios.isCancel(error)) {
+      return Promise.reject(error)
+    }
     if (error && error.response) {
       if (error.response.status === 401) {
         logout()
-        return
-      } else {
-        error.message = error.response.data.message
+        return Promise.reject(error)
       }
+      error.message = error.response.data?.message || i18n.global.t('networkError')
     } else {
       error.message = i18n.global.t('networkError')
     }

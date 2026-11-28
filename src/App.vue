@@ -1,9 +1,9 @@
 <template>
   <a-config-provider
     :autoInsertSpaceInButton="autoInsertSpaceInButton"
-    :locale="locale"
+    :locale="antdLocale"
   >
-    <div id="app">
+    <div class="app-wrapper">
       <Header />
       <router-view name="content"></router-view>
       <Links />
@@ -20,22 +20,36 @@ import Header from "./views/layout/Header.vue";
 import Links from "./components/Share.vue";
 import Footer from "./views/layout/Footer.vue";
 import zhCN from "ant-design-vue/es/locale/zh_CN";
+import enUS from "ant-design-vue/es/locale/en_US";
 import dayjs from "dayjs";
 import "dayjs/locale/zh-cn";
-
-dayjs.locale("zh-cn");
+import "dayjs/locale/en";
+import { computed, watch } from "vue";
+import { useI18n } from "vue-i18n";
 
 export default {
-  name: "app",
+  name: "App",
   components: {
     Header,
     Links,
     Footer,
   },
-  data() {
+  setup() {
+    const { locale } = useI18n();
+
+    const antdLocale = computed(() => (locale.value === "en-US" ? enUS : zhCN));
+
+    watch(
+      locale,
+      (val) => {
+        dayjs.locale(val === "en-US" ? "en" : "zh-cn");
+      },
+      { immediate: true }
+    );
+
     return {
       autoInsertSpaceInButton: false,
-      locale: zhCN,
+      antdLocale,
     };
   },
 };
